@@ -61,16 +61,15 @@ async function main() {
             } catch (e) {
               console.log("Invalid JSON!!");
             }
-            console.log("args json is what ", args);
-            // if (argsJSON["file_path"]) {
-            //   const data = fs.readFileSync(argsJSON["file_path"]);
-            //   const tool_call_result: ChatCompletionMessageParam = {
-            //     role: "tool",
-            //     tool_call_id: tool_call.id,
-            //     content: data.toString(),
-            //   };
-            //   messages.push(tool_call_result);
-            // }
+            if (argsJSON["file_path"] && argsJSON["content"]) {
+              fs.writeFileSync(argsJSON["file_path"], argsJSON["content"]);
+              const tool_call_result: ChatCompletionMessageParam = {
+                role: "tool",
+                tool_call_id: tool_call.id,
+                content: "Successfully wrote file",
+              };
+              messages.push(tool_call_result);
+            }
           }
         }
       }

@@ -1,4 +1,4 @@
 export enum IToolCallEnum {
-  READ_FILE = "ReadFile",
-  WRITE_FILE = "WriteFile",
+  READ_FILE = "Read",
+  WRITE_FILE = "Write",
 }
