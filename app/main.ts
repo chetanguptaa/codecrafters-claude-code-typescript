@@ -4,7 +4,7 @@ import { prompt } from "./config";
 import getAIClient from "./aiClient";
 import { AVAILABLE_TOOLS } from "./constant";
 import { IToolCallEnum } from "./types";
-import { exec } from "child_process";
+import { execSync } from "child_process";
 
 async function main() {
   const client = getAIClient();
@@ -37,75 +37,51 @@ async function main() {
       for (let i = 0; i < tool_calls.length; i++) {
         const tool_call = tool_calls[i];
         if (tool_call.type === "function") {
-          if (tool_call.function.name === IToolCallEnum.READ_FILE) {
-            const args = tool_call.function.arguments;
-            let argsJSON: Record<string, string> = {};
-            try {
-              argsJSON = JSON.parse(args);
-            } catch (e) {
-              console.log("Invalid JSON!!");
-            }
-            if (argsJSON["file_path"]) {
-              const data = fs.readFileSync(argsJSON["file_path"]);
-              const tool_call_result: ChatCompletionMessageParam = {
-                role: "tool",
-                tool_call_id: tool_call.id,
-                content: data.toString(),
-              };
-              messages.push(tool_call_result);
-            }
-          } else if (tool_call.function.name === IToolCallEnum.WRITE_FILE) {
-            const args = tool_call.function.arguments;
-            let argsJSON: Record<string, string> = {};
-            try {
-              argsJSON = JSON.parse(args);
-            } catch (e) {
-              console.log("Invalid JSON!!");
-            }
-            if (argsJSON["file_path"] && argsJSON["content"]) {
-              fs.writeFileSync(argsJSON["file_path"], argsJSON["content"]);
-              const tool_call_result: ChatCompletionMessageParam = {
-                role: "tool",
-                tool_call_id: tool_call.id,
-                content: "Successfully wrote file",
-              };
-              messages.push(tool_call_result);
-            }
-          } else if (tool_call.function.name === IToolCallEnum.BASH) {
-            const args = tool_call.function.arguments;
-            let argsJSON: Record<string, string> = {};
-            try {
-              argsJSON = JSON.parse(args);
-            } catch (e) {
-              console.log("Invalid JSON!!");
-            }
-            if (argsJSON["command"]) {
-              exec(argsJSON["command"], (error, std_out, std_err) => {
-                if (error) {
-                  const tool_call_result: ChatCompletionMessageParam = {
-                    role: "tool",
-                    tool_call_id: tool_call.id,
-                    content: error.message,
-                  };
-                  messages.push(tool_call_result);
-                } else if (std_out) {
-                  const tool_call_result: ChatCompletionMessageParam = {
-                    role: "tool",
-                    tool_call_id: tool_call.id,
-                    content: std_out,
-                  };
-                  messages.push(tool_call_result);
-                } else {
-                  const tool_call_result: ChatCompletionMessageParam = {
-                    role: "tool",
-                    tool_call_id: tool_call.id,
-                    content: std_err,
-                  };
-                  messages.push(tool_call_result);
-                }
-              });
-            }
+          const args = tool_call.function.arguments;
+          let argsJSON: Record<string, string> = {};
+          try {
+            argsJSON = JSON.parse(args);
+          } catch (e) {
+            console.log("Invalid JSON!!");
           }
+          const functionName = tool_call.function.name;
+          let content: string = "";
+          try {
+            if (functionName === IToolCallEnum.READ_FILE) {
+              if (argsJSON["file_path"]) {
+                content = fs.readFileSync(argsJSON["file_path"], "utf-8");
+              }
+            } else if (functionName === IToolCallEnum.WRITE_FILE) {
+              if (argsJSON["file_path"] && argsJSON["content"]) {
+                fs.writeFileSync(
+                  argsJSON["file_path"],
+                  argsJSON["content"],
+                  "utf-8",
+                );
+                content = "Successfully wrote file";
+              }
+            } else if (functionName === IToolCallEnum.BASH) {
+              if (argsJSON["command"]) {
+                content = execSync(argsJSON["command"], {
+                  encoding: "utf-8",
+                });
+              }
+            } else {
+              content = `Unknown tool: ${functionName}`;
+            }
+          } catch (e) {
+            messages.push({
+              role: "tool",
+              tool_call_id: tool_call.id,
+              content: `Error executing ${functionName}: ${e instanceof Error ? e.message : String(e)}`,
+            });
+          }
+          const toolCallResult: ChatCompletionMessageParam = {
+            role: "tool",
+            tool_call_id: tool_call.id,
+            content,
+          };
+          messages.push(toolCallResult);
         }
       }
     } else {
