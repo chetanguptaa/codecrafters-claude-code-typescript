@@ -3,8 +3,6 @@ import type { ChatCompletionTool } from "openai/resources";
 import fs from "fs";
 
 async function main() {
-  const data = fs.readFileSync("./app.py");
-  console.log(data.toString());
   const [, , flag, prompt] = process.argv;
   const apiKey = process.env.OPENROUTER_API_KEY;
   const baseURL =
