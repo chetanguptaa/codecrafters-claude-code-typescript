@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import type { ChatCompletionTool } from "openai/resources";
+import fs from "fs";
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -54,6 +55,26 @@ async function main() {
 
   // TODO: Uncomment the lines below to pass the first stage
   console.log(response.choices[0].message.content);
+
+  if (
+    response.choices[0].message.tool_calls &&
+    response.choices[0].message.tool_calls.length > 0
+  ) {
+    const first_tool_call = response.choices[0].message.tool_calls[0];
+    if (first_tool_call.type === "function") {
+      const args = first_tool_call.function.arguments;
+      let argsJSON: Record<string, string> | null = null;
+      try {
+        argsJSON = JSON.parse(args);
+      } catch (e) {
+        console.log("Invalid JSON!!");
+      }
+      if (argsJSON && argsJSON["file_path"]) {
+        const data = fs.readFileSync(argsJSON["file_path"]);
+        console.log(data);
+      }
+    }
+  }
 }
 
 main();
