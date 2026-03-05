@@ -71,7 +71,7 @@ async function main() {
       }
       if (argsJSON && argsJSON["file_path"]) {
         const data = fs.readFileSync(argsJSON["file_path"]);
-        console.log(data);
+        console.log(data.toString());
       }
     }
   }
