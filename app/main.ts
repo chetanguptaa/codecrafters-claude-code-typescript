@@ -4,6 +4,7 @@ import { prompt } from "./config";
 import getAIClient from "./aiClient";
 import { AVAILABLE_TOOLS } from "./constant";
 import { IToolCallEnum } from "./types";
+import { exec } from "child_process";
 
 async function main() {
   const client = getAIClient();
@@ -69,6 +70,40 @@ async function main() {
                 content: "Successfully wrote file",
               };
               messages.push(tool_call_result);
+            }
+          } else if (tool_call.function.name === IToolCallEnum.BASH) {
+            const args = tool_call.function.arguments;
+            let argsJSON: Record<string, string> = {};
+            try {
+              argsJSON = JSON.parse(args);
+            } catch (e) {
+              console.log("Invalid JSON!!");
+            }
+            if (argsJSON["command"]) {
+              exec(argsJSON["command"], (error, std_out, std_err) => {
+                if (error) {
+                  const tool_call_result: ChatCompletionMessageParam = {
+                    role: "tool",
+                    tool_call_id: tool_call.id,
+                    content: error.message,
+                  };
+                  messages.push(tool_call_result);
+                } else if (std_out) {
+                  const tool_call_result: ChatCompletionMessageParam = {
+                    role: "tool",
+                    tool_call_id: tool_call.id,
+                    content: std_out,
+                  };
+                  messages.push(tool_call_result);
+                } else {
+                  const tool_call_result: ChatCompletionMessageParam = {
+                    role: "tool",
+                    tool_call_id: tool_call.id,
+                    content: std_err,
+                  };
+                  messages.push(tool_call_result);
+                }
+              });
             }
           }
         }
