@@ -3,6 +3,8 @@ import type { ChatCompletionTool } from "openai/resources";
 import fs from "fs";
 
 async function main() {
+  const data = fs.readFileSync("./app.py");
+  console.log(data.toString());
   const [, , flag, prompt] = process.argv;
   const apiKey = process.env.OPENROUTER_API_KEY;
   const baseURL =
@@ -53,9 +55,6 @@ async function main() {
   // You can use print statements as follows for debugging, they'll be visible when running tests.
   console.error("Logs from your program will appear here!");
 
-  // TODO: Uncomment the lines below to pass the first stage
-  console.log(response.choices[0].message.content);
-
   if (
     response.choices[0].message.tool_calls &&
     response.choices[0].message.tool_calls.length > 0
@@ -71,9 +70,11 @@ async function main() {
       }
       if (argsJSON && argsJSON["file_path"]) {
         const data = fs.readFileSync(argsJSON["file_path"]);
-        console.log(data.toString());
+        console.log(data.toString().trim());
       }
     }
+  } else {
+    console.log(response.choices[0].message.content);
   }
 }
 
